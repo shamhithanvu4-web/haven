@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HAVEN — Production Logbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,450;0,9..144,600;1,9..144,450&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --haven-bg:#1b120a;
+    --haven-bg2:#241a10;
+    --cream:#f4e8ce;
+    --cream-dim:#cfc0a0;
+    --gold:#e3a63e;
+    --ember:#c6612c;
+    --cage-bg:#eceef1;
+    --cage-ink:#14171b;
+    --cage-steel:#7e8ca0;
+    --cage-line:#c3cad4;
+    --rule: rgba(244,232,206,0.14);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--haven-bg);
+    color:var(--cream);
+    font-family:'Inter', sans-serif;
+    line-height:1.6;
+    overflow-x:hidden;
+  }
+  h1,h2,h3,.display{
+    font-family:'Fraunces', serif;
+    font-weight:450;
+    letter-spacing:-0.01em;
+  }
+  .mono{
+    font-family:'IBM Plex Mono', monospace;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+  }
+  a{color:inherit;}
+
+  /* ---------- bokeh ambience ---------- */
+  .bokeh-field{
+    position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden;
+  }
+  .bokeh{
+    position:absolute; border-radius:50%;
+    background:radial-gradient(circle at 35% 35%, rgba(227,166,62,0.55), rgba(227,166,62,0) 70%);
+    filter:blur(1px);
+    animation:drift 34s ease-in-out infinite;
+    opacity:0.5;
+  }
+  @keyframes drift{
+    0%{transform:translateY(0) translateX(0);}
+    50%{transform:translateY(-40px) translateX(20px);}
+    100%{transform:translateY(0) translateX(0);}
+  }
+
+  /* ---------- layout shell ---------- */
+  .wrap{position:relative; z-index:1;}
+  .rail{
+    position:fixed; top:0; left:0; height:100vh; width:220px;
+    padding:36px 0 36px 40px;
+    display:flex; flex-direction:column; justify-content:center;
+    gap:4px;
+    z-index:10;
+  }
+  .rail-item{
+    font-size:11px; padding:7px 0; color:var(--cream-dim);
+    opacity:0.55; transition:opacity .3s, color .3s, transform .3s;
+    cursor:pointer; border-left:1px solid transparent; padding-left:12px;
+  }
+  .rail-item:hover{opacity:1;}
+  .rail-item.active{opacity:1; color:var(--gold); border-left-color:var(--gold); transform:translateX(3px);}
+  .main{margin-left:220px; padding:0 64px 120px;}
+
+  @media (max-width:920px){
+    .rail{display:none;}
+    .main{margin-left:0; padding:0 24px 100px;}
+  }
+
+  /* ---------- hero ---------- */
+  .hero{
+    min-height:100vh; display:flex; flex-direction:column; justify-content:center;
+    position:relative; padding-top:60px;
+  }
+  .slate{
+    display:inline-flex; align-items:center; gap:10px;
+    font-size:11px; color:var(--gold); margin-bottom:28px;
+  }
+  .slate .dot{width:6px; height:6px; border-radius:50%; background:var(--ember); box-shadow:0 0 8px var(--ember);}
+  .hero h1{
+    font-size:clamp(64px, 13vw, 148px);
+    line-height:0.88;
+    color:var(--cream);
+    margin-bottom:22px;
+  }
+  .hero h1 em{
+    font-style:italic; color:var(--gold); font-weight:300;
+  }
+  .hero .logline{
+    max-width:620px; font-size:18px; color:var(--cream-dim); font-weight:400;
+    border-left:2px solid var(--gold); padding-left:20px;
+  }
+  .hero-meta{
+    margin-top:56px; display:flex; gap:48px; flex-wrap:wrap;
+  }
+  .hero-meta div{font-size:11px; color:var(--cream-dim);}
+  .hero-meta div b{display:block; color:var(--cream); font-family:'Fraunces',serif; font-size:20px; font-weight:450; margin-top:4px;}
+
+  /* ---------- log section chrome ---------- */
+  section.log{
+    padding:100px 0 40px;
+    border-top:1px solid var(--rule);
+    position:relative;
+  }
+  .log-head{
+    display:flex; align-items:baseline; gap:18px; margin-bottom:36px;
+  }
+  .log-num{font-size:13px; color:var(--ember);}
+  .log-head h2{font-size:clamp(30px,4vw,46px); color:var(--cream); font-weight:450;}
+  .log-sub{font-size:13px; color:var(--cream-dim); max-width:640px; margin-bottom:36px; margin-top:-18px;}
+
+  .lede{font-size:20px; font-family:'Fraunces',serif; font-weight:400; color:var(--cream); max-width:760px; margin-bottom:18px;}
+  p.body-text{max-width:680px; color:var(--cream-dim); font-size:15px; margin-bottom:14px;}
+  .callout{
+    font-family:'Fraunces',serif; font-style:italic; font-size:22px; color:var(--gold);
+    max-width:700px; margin:28px 0; line-height:1.5;
+  }
+
+  /* ---------- character files ---------- */
+  .char-grid{display:grid; grid-template-columns:1fr; gap:2px; background:var(--rule); border:1px solid var(--rule);}
+  .char-card{background:var(--haven-bg); padding:30px 32px;}
+  .char-top{display:flex; justify-content:space-between; align-items:flex-start; cursor:pointer; gap:20px;}
+  .char-name{font-size:26px; color:var(--cream);}
+  .char-role{font-size:12px; color:var(--gold); margin-top:4px;}
+  .char-toggle{font-size:20px; color:var(--cream-dim); transition:transform .3s;}
+  .char-card.open .char-toggle{transform:rotate(45deg); color:var(--gold);}
+  .char-body{
+    max-height:0; overflow:hidden; transition:max-height .5s ease;
+  }
+  .char-card.open .char-body{max-height:900px;}
+  .char-inner{padding-top:24px; display:grid; grid-template-columns:repeat(2,1fr); gap:22px 32px;}
+  @media (max-width:700px){.char-inner{grid-template-columns:1fr;}}
+  .trait-block .label{font-size:10px; color:var(--ember); margin-bottom:6px;}
+  .trait-block p{font-size:14px; color:var(--cream-dim);}
+  .trait-block.full{grid-column:1/-1;}
+
+  /* ---------- antagonist: cage styling ---------- */
+  .cage-block{
+    background:var(--cage-bg); color:var(--cage-ink); padding:56px;
+    border:1px solid var(--cage-line);
+    background-image:
+      linear-gradient(var(--cage-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--cage-line) 1px, transparent 1px);
+    background-size:40px 40px;
+    position:relative;
+  }
+  .cage-block::before{
+    content:"OBSERVED"; position:absolute; top:20px; right:24px;
+    font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:0.15em;
+    color:var(--cage-steel);
+  }
+  .cage-block h3{font-size:28px; margin-bottom:16px;}
+  .cage-block p{font-size:15px; color:#3c4048; max-width:640px; margin-bottom:12px;}
+  @media (max-width:700px){.cage-block{padding:32px 24px;}}
+
+  /* ---------- story spine ---------- */
+  .spine{position:relative; padding-left:36px; margin-top:20px;}
+  .spine::before{
+    content:""; position:absolute; left:6px; top:6px; bottom:6px; width:1px;
+    background:linear-gradient(var(--ember), var(--gold));
+  }
+  .spine-item{position:relative; padding-bottom:38px;}
+  .spine-item::before{
+    content:""; position:absolute; left:-36px; top:4px; width:13px; height:13px; border-radius:50%;
+    background:var(--haven-bg); border:2px solid var(--gold);
+  }
+  .spine-item .tag{font-size:10px; color:var(--gold); margin-bottom:6px;}
+  .spine-item p{font-size:15px; color:var(--cream-dim); max-width:680px;}
+
+  /* ---------- b-stories ---------- */
+  .b-grid{display:grid; grid-template-columns:1fr 1fr; gap:28px;}
+  @media (max-width:760px){.b-grid{grid-template-columns:1fr;}}
+  .b-card{border:1px solid var(--rule); padding:28px; background:var(--haven-bg2);}
+  .b-card h3{font-size:19px; margin-bottom:12px; color:var(--gold);}
+  .b-card p{font-size:14px; color:var(--cream-dim);}
+
+  /* ---------- art direction: split ---------- */
+  .split{display:grid; grid-template-columns:1fr 1fr; gap:2px; margin-top:20px; min-height:360px;}
+  @media (max-width:760px){.split{grid-template-columns:1fr;}}
+  .split-panel{padding:36px; position:relative; overflow:hidden;}
+  .split-panel.cage{
+    background:var(--cage-bg); color:var(--cage-ink);
+    background-image:linear-gradient(var(--cage-line) 1px, transparent 1px), linear-gradient(90deg, var(--cage-line) 1px, transparent 1px);
+    background-size:32px 32px;
+  }
+  .split-panel.haven{
+    background:radial-gradient(circle at 70% 30%, rgba(227,166,62,0.35), transparent 60%), var(--haven-bg2);
+  }
+  .split-tag{font-size:11px; margin-bottom:14px;}
+  .split-panel.cage .split-tag{color:var(--cage-steel);}
+  .split-panel.haven .split-tag{color:var(--gold);}
+  .split-panel h4{font-family:'Fraunces',serif; font-size:24px; margin-bottom:14px;}
+  .split-panel.cage h4{color:var(--cage-ink);}
+  .split-panel.haven h4{color:var(--cream);}
+  .split-panel p{font-size:13.5px;}
+  .split-panel.cage p{color:#4a4e57;}
+  .split-panel.haven p{color:var(--cream-dim);}
+  .lensdot{position:absolute; bottom:24px; right:28px; font-family:'IBM Plex Mono',monospace; font-size:10px;}
+  .split-panel.cage .lensdot{color:var(--cage-steel);}
+  .split-panel.haven .lensdot{color:var(--gold);}
+  .haven-orb{position:absolute; width:180px; height:180px; border-radius:50%;
+    background:radial-gradient(circle, rgba(227,166,62,0.7), transparent 70%);
+    filter:blur(6px); bottom:-60px; left:-40px;}
+
+  /* ---------- soundscape ---------- */
+  .wave-row{display:flex; align-items:flex-end; gap:4px; height:56px; margin:28px 0;}
+  .wave-row span{flex:1; background:var(--gold); opacity:0.55; border-radius:2px;}
+
+  /* ---------- footer ---------- */
+  footer{padding:60px 0 20px; border-top:1px solid var(--rule); text-align:left;}
+  footer .mono{font-size:10px; color:var(--cream-dim);}
+
+  /* reveal */
+  .reveal{opacity:0; transform:translateY(18px); transition:opacity .7s ease, transform .7s ease;}
+  .reveal.in{opacity:1; transform:translateY(0);}
+
+  @media (prefers-reduced-motion: reduce){
+    .bokeh{animation:none;}
+    .reveal{transition:none; opacity:1; transform:none;}
+    html{scroll-behavior:auto;}
+  }
+</style>
+</head>
+<body>
+
+<div class="bokeh-field" id="bokehField"></div>
+
+<nav class="rail" id="rail">
+  <div class="rail-item" data-target="hero">00 · Title</div>
+  <div class="rail-item" data-target="premise">01 · Premise</div>
+  <div class="rail-item" data-target="theme">02 · Thematic Core</div>
+  <div class="rail-item" data-target="cast">03 · Character Files</div>
+  <div class="rail-item" data-target="parrot">04 · The Parrot</div>
+  <div class="rail-item" data-target="beats">05 · Story Beats</div>
+  <div class="rail-item" data-target="bstories">06 · B-Stories</div>
+  <div class="rail-item" data-target="art">07 · Art Direction</div>
+  <div class="rail-item" data-target="sound">08 · Soundscape</div>
+</nav>
+
+<div class="wrap">
+<div class="main">
+
+  <section class="hero" id="hero">
+    <div class="slate mono"><span class="dot"></span> feature pitch — logbook copy 1 — take 1</div>
+    <h1>HAVEN<br><em>a haven, observed</em></h1>
+    <p class="logline">Once upon a time, a deeply empathetic visual artist who spent his life on the outside looking in fell for a graceful dancer trapped in a suffocating, picture-perfect college romance. To find each other, they must both learn the courage to step off their performative stage.</p>
+    <div class="hero-meta mono">
+      <div>Genre <b>Animated Romance</b></div>
+      <div>Set <b>College, 2026</b></div>
+      <div>Central Question <b>Cage or Haven?</b></div>
+      <div>Runtime of this doc <b>~6 min read</b></div>
+    </div>
+  </section>
+
+  <section class="log reveal" id="premise">
+    <div class="log-head"><span class="log-num mono">Log 01</span><h2>The Premise</h2></div>
+    <p class="lede">What if the greatest obstacle to finding true love wasn't a villain, a rival, or bad timing — but the invisible audience constantly watching, judging, and expecting you to perform?</p>
+    <p class="body-text"><b style="color:var(--cream)">Why now.</b> In 2026, Gen Z is exhausted by curated romance on social media, performative relationships, and the fear of "failing" publicly. Haven speaks directly to this generation — showing that real love begins the moment we stop performing and start breathing.</p>
+  </section>
+
+  <section class="log reveal" id="theme">
+    <div class="log-head"><span class="log-num mono">Log 02</span><h2>Thematic Core</h2></div>
+    <p class="lede">Performative Love vs. Organic Love.</p>
+    <p class="body-text">Inspired by incidents reflecting the Gen Z experience, the story explores how young people mistake social pressure for romance. It runs on the psychological <b style="color:var(--gold)">Observer Effect</b> — the tragedy of changing who you are simply because society is watching.</p>
+    <p class="callout">"In a world that rewards curated perfection, Haven asks: can two broken people find the courage to choose messy, honest love — even when everyone is watching?"</p>
+    <p class="body-text">It also asks a quieter question: how do we drop the script and find a space where we are allowed to simply breathe?</p>
+  </section>
+
+  <section class="log reveal" id="cast">
+    <div class="log-head"><span class="log-num mono">Log 03</span><h2>Character Files</h2></div>
+    <p class="log-sub">Four teenagers, four scripts handed to them by other people. Tap a file to open it.</p>
+    <div class="char-grid" id="charGrid">
+
+      <div class="char-card">
+        <div class="char-top" onclick="toggleCard(this)">
+          <div><div class="char-name">Aarvean, 18</div><div class="char-role mono">The Empathetic Artist</div></div>
+          <div class="char-toggle">+</div>
+        </div>
+        <div class="char-body"><div class="char-inner">
+          <div class="trait-block"><div class="label mono">Flaw</div><p>"Fatal empathy" — so terrified of causing a mess that he constantly shrinks himself, letting others take up space.</p></div>
+          <div class="trait-block"><div class="label mono">Want</div><p>To find his tribe and feel a sense of belonging.</p></div>
+          <div class="trait-block"><div class="label mono">Need</div><p>To unlearn his martyrdom and take a leap of faith to fight for his own happiness.</p></div>
+          <div class="trait-block"><div class="label mono">Trait</div><p>Hyper-empathy and artistic observation — he experiences the world through a lens, deeply attuned to everyone else's emotions before his own.</p></div>
+          <div class="trait-block full"><div class="label mono">Backstory — the outsider origin</div><p>A childhood spent feeling like an outsider looking in, carrying a quiet wound of loneliness. He built a vibrant, funny exterior to entertain people while secretly shrinking himself — silently waiting to find a place where he wouldn't have to ask, "Can I join?"</p></div>
+        </div></div>
+      </div>
+
+      <div class="char-card">
+        <div class="char-top" onclick="toggleCard(this)">
+          <div><div class="char-name">Pallavi, 18</div><div class="char-role mono">The Trapped Dancer</div></div>
+          <div class="char-toggle">+</div>
+        </div>
+        <div class="char-body"><div class="char-inner">
+          <div class="trait-block"><div class="label mono">Flaw</div><p>Chronic people-pleasing — prioritizes her friends' expectations over her own truth.</p></div>
+          <div class="trait-block"><div class="label mono">Want</div><p>To maintain the illusion of the flawless, graceful life everyone expects of her.</p></div>
+          <div class="trait-block"><div class="label mono">Need</div><p>To escape her suffocating performative cage and find a safe haven where she can be authentically imperfect.</p></div>
+          <div class="trait-block"><div class="label mono">Trait</div><p>Curiosity — a need to know why and how things work, and the exact reason she's the first to question the logic of their routine.</p></div>
+          <div class="trait-block full"><div class="label mono">Backstory — the FOMO origin</div><p>A highly successful classical dancer who missed out on normal teenage experiences. Hurt by friends teasing her about her lack of a love life, she entered college with a desperate promise to finally experience "normalcy" and romance.</p></div>
+        </div></div>
+      </div>
+
+      <div class="char-card">
+        <div class="char-top" onclick="toggleCard(this)">
+          <div><div class="char-name">Prabhuram "Krishna", 18</div><div class="char-role mono">The Hyper-Logical Topper</div></div>
+          <div class="char-toggle">+</div>
+        </div>
+        <div class="char-body"><div class="char-inner">
+          <div class="trait-block"><div class="label mono">Flaw</div><p>Treats his relationship, and his life, like a grading syllabus to survive the pressure.</p></div>
+          <div class="trait-block"><div class="label mono">Secret</div><p>Not a villain — just as exhausted by the performance as Pallavi is, continuing the charade only because he's terrified of breaking her heart.</p></div>
+          <div class="trait-block"><div class="label mono">Trait</div><p>Compliance — wired to follow the rules without question, executing the "perfect boyfriend" template because he lacks Pallavi's curiosity to question it.</p></div>
+          <div class="trait-block"><div class="label mono">&nbsp;</div><p></p></div>
+          <div class="trait-block full"><div class="label mono">Backstory — the academic origin</div><p>A school life of endless tuitions, exams, and marks. Underneath the academic machinery he carried the same quiet desperation as Pallavi — to just experience love and a normal teenage life — leading them both to blindly jump into the relationship on their first day of college.</p></div>
+        </div></div>
+      </div>
+
+      <div class="char-card">
+        <div class="char-top" onclick="toggleCard(this)">
+          <div><div class="char-name">Vikram, 18</div><div class="char-role mono">The Disciplined Protector</div></div>
+          <div class="char-toggle">+</div>
+        </div>
+        <div class="char-body"><div class="char-inner">
+          <div class="trait-block"><div class="label mono">Flaw</div><p>Views college entirely as a battlefield — so focused on rank that he's become completely metallic and rigid.</p></div>
+          <div class="trait-block"><div class="label mono">Secret</div><p>Beneath the rigid armor is a loyal brother waiting for permission to put his guard down.</p></div>
+          <div class="trait-block"><div class="label mono">Trait</div><p>Unyielding grit and discipline — dedicated to perfection in studies, fitness, and mental health, so no one can ever reject him.</p></div>
+          <div class="trait-block"><div class="label mono">Stance on love</div><p>Not now. He believes one must become financially stable and whole before accepting someone else — love can wait until his goals are achieved.</p></div>
+          <div class="trait-block full"><div class="label mono">Backstory — the army origin</div><p>His singular dream is to become an Army Officer, a fire fueled by his father — a highly capable man rejected from the army over an unforeseen physical issue. Sent to an Army School, Vikram absorbed his father's lost dream as his own, stripping his life of distraction.</p></div>
+        </div></div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="log reveal" id="parrot">
+    <div class="log-head"><span class="log-num mono">Log 04</span><h2>The Antagonist</h2></div>
+    <p class="log-sub">There is no traditional villain in Haven.</p>
+    <div class="cage-block">
+      <h3>The "Parrot" — the audience</h3>
+      <p>The antagonistic force is the overwhelming, well-meaning pressure of the college social circle. Acting like the heavy expectations of a strict parent, society has crowned Pallavi and Krishna the campus "Perfect Couple."</p>
+      <p>This collective expectation acts as a psychological parrot on their shoulders. Every time their friends watch them, the Observer Effect forces Pallavi and Krishna to perform a scripted romance so they don't disappoint the crowd.</p>
+    </div>
+  </section>
+
+  <section class="log reveal" id="beats">
+    <div class="log-head"><span class="log-num mono">Log 05</span><h2>Story Beats</h2></div>
+    <p class="log-sub">The Pixar pitch — told in its native spine.</p>
+    <div class="spine">
+      <div class="spine-item"><div class="tag mono">Once upon a time</div><p>There was a lonely visual artist named Aarvean who desperately wanted to belong, and a graceful dancer named Pallavi who was quietly suffocating inside a picture-perfect, peer-pressured relationship with a hyper-logical topper named Krishna.</p></div>
+      <div class="spine-item"><div class="tag mono">Every day</div><p>Pallavi and Krishna performed their flawless romance for their friends, exhausted but mutually terrified of breaking the other's heart, while Aarvean masked his isolation with humor.</p></div>
+      <div class="spine-item"><div class="tag mono">Until one day</div><p>In the summer of 2026, a spontaneous classroom dance and a shared photography contest brought Aarvean and Pallavi together, alongside the protective brotherhood of a tough ally named Vikram.</p></div>
+      <div class="spine-item"><div class="tag mono">Because of that</div><p>Aarvean and Pallavi built a genuine, unscripted friendship. Pallavi finally experienced what it meant to step out of her performative cage, realizing Aarvean was the safe, warm haven she desperately needed.</p></div>
+      <div class="spine-item"><div class="tag mono">Because of that</div><p>Their feelings quietly deepened, until a rainy winter evening forced the truth into the light. When Aarvean confessed his love, the harsh reality of Pallavi's hidden relationship shattered their illusion, and his fatal empathy caused him to step back into the shadows.</p></div>
+      <div class="spine-item"><div class="tag mono">Until finally</div><p>As spring arrived, Pallavi and Krishna shared a quiet, mutual realization of their exhaustion and peacefully broke up. Empowered by Vikram's resilience, Aarvean learned to fight for his own happiness.</p></div>
+      <div class="spine-item"><div class="tag mono">And ever since then</div><p>Aarvean confessed his love once more, with sunflowers, and they stepped into their own beautiful, organic reality — no longer performing for the crowd, but simply belonging to each other.</p></div>
+    </div>
+  </section>
+
+  <section class="log reveal" id="bstories">
+    <div class="log-head"><span class="log-num mono">Log 06</span><h2>B-Stories</h2></div>
+    <p class="log-sub">The emotional engine running underneath.</p>
+    <div class="b-grid">
+      <div class="b-card">
+        <h3>The Two-Way Mentorship</h3>
+        <p>Unlike the toxic, controlling "FOMO friends" of the college, Aarvean and Vikram form a profound, equal brotherhood — fiercely debating love and life. Vikram drags the soft-hearted Aarvean into discipline and resilience; in return, Aarvean shows Vikram how to actually enjoy his teenage years, learning he can keep his Army goals while still softening up.</p>
+      </div>
+      <div class="b-card">
+        <h3>The Shared Cage</h3>
+        <p>The tragic irony of Pallavi and Krishna: two prisoners standing on opposite sides of a door, mutually pushing it shut to protect the other — unaware they both desperately want to open it and walk away.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="log reveal" id="art">
+    <div class="log-head"><span class="log-num mono">Log 07</span><h2>Art Direction & Visual Language</h2></div>
+    <p class="log-sub">Two worlds, two lenses — energetic, vibrant, cinematic.</p>
+    <div class="split">
+      <div class="split-panel cage">
+        <div class="split-tag mono">World 01</div>
+        <h4>The Cage</h4>
+        <p>The performative world. When Pallavi and Krishna are surrounded by their friends, the cinematography uses deep focus, wide framing, and harsh, clinical lighting. It feels exposed, rigid, and heavily scrutinized — like a brightly lit stage.</p>
+        <div class="lensdot">deep focus · wide frame · clinical key</div>
+      </div>
+      <div class="split-panel haven">
+        <div class="haven-orb"></div>
+        <div class="split-tag mono">World 02</div>
+        <h4>The Haven</h4>
+        <p>The organic world. When Aarvean and Pallavi are alone, the camera shifts completely — a shallow depth of field simulating an 85mm f/1.4 portrait lens blurs the judging campus into bokeh, wrapped in soft sodium-vapor yellow light. A literal, golden sanctuary within the frame.</p>
+        <div class="lensdot">85mm · f/1.4 · sodium-vapor gold</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="log reveal" id="sound">
+    <div class="log-head"><span class="log-num mono">Log 08</span><h2>Soundscape & Score</h2></div>
+    <p class="body-text">The auditory experience contrasts the loud, overwhelming noise of college FOMO with moments of profound, organic quiet. The score shifts from energetic, cheerful ensemble tracks in public spaces to intimate, ambient soundscapes — soft piano, the faint chirping of birds, and quiet, shared humming — when the characters retreat into their haven.</p>
+    <div class="wave-row" id="waveRow"></div>
+  </section>
+
+  <footer>
+    <p class="mono">HAVEN — production logbook — compiled from feature pitch materials, 2026</p>
+  </footer>
+
+</div>
+</div>
+
+<script>
+  // bokeh field
+  const field = document.getElementById('bokehField');
+  const sizes = [220,160,300,120,260,180];
+  sizes.forEach((s,i)=>{
+    const b = document.createElement('div');
+    b.className='bokeh';
+    b.style.width=s+'px'; b.style.height=s+'px';
+    b.style.left = (10 + i*17)+'%';
+    b.style.top = (8 + (i%4)*22)+'%';
+    b.style.animationDelay = (i*2.4)+'s';
+    b.style.animationDuration = (26+i*4)+'s';
+    field.appendChild(b);
+  });
+
+  // char card toggle
+  function toggleCard(el){
+    el.parentElement.classList.toggle('open');
+  }
+  // open first character file by default
+  document.querySelector('.char-card')?.classList.add('open');
+
+  // reveal on scroll
+  const revealEls = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); } });
+  }, {threshold:0.12});
+  revealEls.forEach(el=>io.observe(el));
+
+  // rail active state
+  const railItems = document.querySelectorAll('.rail-item');
+  const sectionMap = {};
+  railItems.forEach(item=>{
+    const id = item.dataset.target;
+    sectionMap[id] = document.getElementById(id);
+    item.addEventListener('click', ()=>{
+      sectionMap[id].scrollIntoView({behavior:'smooth'});
+    });
+  });
+  const navObserver = new IntersectionObserver((entries)=>{
+    entries.forEach(entry=>{
+      const id = entry.target.id;
+      const rail = document.querySelector(`.rail-item[data-target="${id}"]`);
+      if(!rail) return;
+      if(entry.isIntersecting){
+        railItems.forEach(r=>r.classList.remove('active'));
+        rail.classList.add('active');
+      }
+    });
+  }, {threshold:0.4, rootMargin:"-10% 0px -60% 0px"});
+  Object.values(sectionMap).forEach(sec=>{ if(sec) navObserver.observe(sec); });
+
+  // waveform bars
+  const waveRow = document.getElementById('waveRow');
+  for(let i=0;i<48;i++){
+    const bar = document.createElement('span');
+    const h = 6 + Math.round(Math.abs(Math.sin(i*0.5))*50);
+    bar.style.height = h+'%';
+    waveRow.appendChild(bar);
+  }
+</script>
+
+</body>
+</html>
